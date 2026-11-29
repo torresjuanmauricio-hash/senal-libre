@@ -1,4 +1,5 @@
-const C='senal-libre-v4';
+/* senal-libre-v5 · red-primero-html */
+const C='senal-libre-v5';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{const ks=await caches.keys();await Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)));await self.clients.claim()})())});
 self.addEventListener('fetch',e=>{
