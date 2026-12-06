@@ -70,8 +70,12 @@ a{color:var(--cyan)}
 .player.theater{position:fixed;inset:0;z-index:120;height:auto}
 .theaterExit{position:absolute;top:12px;right:12px;z-index:7;display:none}
 body.fs .theaterExit,.player.theater .theaterExit{display:block}
-.fsbar{position:absolute;left:0;right:0;bottom:0;z-index:6;display:none;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+body.fsidle .player{cursor:none}
+.fsbar{position:absolute;left:0;right:0;bottom:0;z-index:6;display:none;gap:8px;justify-content:center;flex-wrap:wrap;padding:14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.62));opacity:1;transition:opacity .45s ease}
 body.fs .fsbar,.player.theater .fsbar{display:flex}
+.fsbar.dim{opacity:.05;pointer-events:none}
+.fsbar .btn{background:rgba(11,18,32,.55);backdrop-filter:blur(8px);border-color:rgba(255,255,255,.20)}
+.fsbar .btn:hover{background:rgba(11,18,32,.8)}
 .overlay{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:var(--scrim);text-align:center;padding:16px;overflow-y:auto}
 .overlay.hide{display:none}
 .spin{width:38px;height:38px;border:3px solid var(--line);border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite}
@@ -160,12 +164,6 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
 .check b{text-align:center}
 .check span{color:var(--muted)}
 .check em{display:block;color:var(--gold);font-style:normal;font-size:12px;margin-top:2px}
-.sw{position:relative;width:42px;height:24px;flex:none;cursor:pointer}
-.sw input{opacity:0;width:0;height:0}
-.sw i{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:.2s}
-.sw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.2s}
-.sw input:checked+i{background:linear-gradient(90deg,var(--gold),var(--live))}
-.sw input:checked+i::after{left:21px;background:#180a02}
 .msg{font-size:12.5px;color:var(--gold)}
 .qr{display:flex;justify-content:center;background:#fff;border-radius:12px;padding:10px}
 .qr img{width:200px;height:200px;display:block}
@@ -179,7 +177,7 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
 
 <div class="topdock">
   <header>
-    <div class="brand"><span class="eq"><i></i><i></i><i></i><i></i></span> SEÑAL LIBRE <span class="ver" id="verTag" title="Administración">v6</span></div>
+    <div class="brand"><span class="eq"><i></i><i></i><i></i><i></i></span> SEÑAL LIBRE <span class="ver" id="verTag" title="Administración">v7</span></div>
     <span class="live"><b></b> EN VIVO</span>
     <div class="sp"></div>
     <span class="clock" id="clock">--:--:--</span>
@@ -199,7 +197,7 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
   <div class="player" id="playerWrap">
     <video id="video" playsinline muted></video>
     <button class="btn theaterExit" id="theaterExit" data-nav>✕ Salir</button>
-    <div class="fsbar">
+    <div class="fsbar" id="fsbar">
       <button class="btn" id="fsPrev" data-nav>⏮ Anterior</button>
       <button class="btn acc" id="fsPlay" data-nav>▶ / ⏸</button>
       <button class="btn" id="fsNext" data-nav>⏭ Siguiente</button>
@@ -217,6 +215,7 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
         <button class="btn" id="ovRetry" data-nav>⟳ Reintentar</button>
         <button class="btn" id="ovNext" data-nav>⏭ Otro canal</button>
         <button class="btn" id="ovProxy" data-nav hidden>🌐 Reintentar con proxy</button>
+        <button class="btn" id="ovHelp" data-nav hidden>📖 Cómo permitirlo</button>
         <button class="btn cy" id="ovExport" data-nav>💾 Exportar canal</button>
       </div>
     </div>
@@ -237,11 +236,10 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
     <button class="btn" id="mute" data-nav>🔇 Silencio</button>
     <span class="lab">Vol</span><input type="range" id="vol" min="0" max="1" step="0.05" value="0.9" data-nav>
     <button class="btn" id="fav" data-nav>☆ Favorito</button>
+    <span class="lab" id="subsLab" hidden>Subtítulos</span><select id="subs" data-nav hidden><option value="-1">Apagados</option></select>
     <button class="btn cy" id="exportVlc" data-nav>💾 VLC</button>
     <button class="btn" id="reload" data-nav>⟳ Reintentar</button>
     <button class="btn" id="screen" data-nav>⛶ Pantalla completa</button>
-    <span class="lab">Dormir</span>
-    <select id="timer" data-nav><option value="0">Apagado</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option><option value="90">90 min</option></select>
   </div>
 </div>
 
@@ -393,9 +391,20 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
         <li>Toca un canal para reproducirlo.</li>
         <li>Pulsa ▶ o OK para activar el sonido.</li>
         <li>Usa ⏮ ⏭ y 🎲 para cambiar de canal.</li>
-        <li>Usa ⛶ para pantalla completa. Ahí aparecen botones grandes para cambiar de canal sin control remoto.</li>
+        <li>Usa ⛶ para pantalla completa. Ahí aparecen botones translúcidos para cambiar de canal sin control remoto.</li>
+        <li>Esos botones se desvanecen si no mueves el mouse. Vuelven al moverlo.</li>
         <li>Usa ☆ para guardar tus canales favoritos.</li>
+        <li>El selector Subtítulos aparece solo cuando el canal ofrece subtítulos.</li>
       </ul>
+    </div>
+    <div class="card warnbox" id="helpMixed">
+      <h4>CANALES HTTP EN PÁGINA HTTPS</h4>
+      <p>Algunos canales emiten solo por HTTP. Tu app está publicada en HTTPS. El navegador bloquea ese video por contenido mixto.</p>
+      <p>La app no puede saltar ese bloqueo por sí sola. Es una regla de seguridad del navegador, no una limitación de la app.</p>
+      <p>Camino 1: proxy HTTPS. La app descarga el canal por un intermediario y te lo entrega cifrado. Riesgo: el operador del proxy ve tu IP y el canal que abres.</p>
+      <p>Camino 2: permitir contenido no seguro para este sitio en tu navegador. En Chrome: ícono de candado o ajustes del sitio → "Contenido no seguro" → Permitir. Riesgo: este sitio podrá cargar recursos sin cifrar en este dispositivo. Un atacante en tu red podría alterar esos recursos.</p>
+      <p>Camino 3: exporta la lista y usa VLC, Kodi o TiviMate. Esos reproductores no aplican esta regla.</p>
+      <p>El riesgo de confidencialidad es bajo para televisión abierta. El riesgo de integridad existe en redes no confiables, como WiFi público.</p>
     </div>
     <div class="card">
       <h4>SI UN CANAL NO SE VE</h4>
@@ -470,9 +479,9 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
     </div>
     <div class="card">
       <h4>ACTUALIZAR LA APP</h4>
-      <p>El <code>sw.js</code> v6 consulta la red primero para el HTML y borra las cachés antiguas al activarse. Debes subirlo una vez al repositorio, reemplazando el anterior.</p>
+      <p>El <code>sw.js</code> v7 consulta la red primero para el HTML y borra las cachés antiguas al activarse. Debes subirlo una vez al repositorio, reemplazando el anterior.</p>
       <p>Mientras el repositorio sirva un <code>sw.js</code> viejo, las actualizaciones no llegarán solas. El diagnóstico de abajo te dice si el servido es antiguo.</p>
-      <p>Una vez subido el <code>sw.js</code> v6, cada cambio de <code>index.html</code> llega a los dispositivos con una recarga. No vuelvas a renombrar la caché a mano.</p>
+      <p>Una vez subido el <code>sw.js</code> v7, cada cambio de <code>index.html</code> llega a los dispositivos con una recarga. No vuelvas a renombrar la caché a mano.</p>
       <div class="row3"><button class="btn" id="forceReload" data-nav>⟳ Forzar recarga limpia</button></div>
     </div>
     <div class="card">
@@ -487,10 +496,10 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
 
 <script>
 "use strict";
-var APP_VER="v6";
+var APP_VER="v7";
 var SW_MARK="senal-libre-"+APP_VER;
 var $=function(id){return document.getElementById(id)};
-var video=$("video"),hls=null,loadToken=0,watchdog=null,failStreak=0,isLive=false,undoFn=null,snackTimer=null,sleepTimer=null,installEvt=null,pendingSource=null,pendingProxy=null,softRetry=0,mediaRetry=0,proxyAutoTried=false;
+var video=$("video"),hls=null,loadToken=0,watchdog=null,failStreak=0,isLive=false,undoFn=null,snackTimer=null,installEvt=null,pendingSource=null,pendingProxy=null,softRetry=0,mediaRetry=0,proxyAutoTried=false,subsPick=false,fsTimer=null;
 var SKIP_MAX=10;
 var PROXIES={
  cors:{name:"corsproxy.io",url:"https://corsproxy.io/?url=",site:"https://corsproxy.io"},
@@ -503,7 +512,7 @@ var uid=function(){return Math.random().toString(36).slice(2,9)};
 var CAUSE={
  ok:{i:"🟢",t:"Reproduce",c:"var(--ok)",a:"Este canal ya reprodujo en este navegador."},
  cors:{i:"🌐",t:"Bloqueado por CORS",c:"var(--info)",a:"El servidor no autoriza al navegador. Exporta y abre en VLC, Kodi o TiviMate. Ahí sí reproduce."},
- mixed:{i:"⚠️",t:"HTTP en página HTTPS",c:"var(--gold)",a:"El navegador bloquea el contenido mixto. La app puede reintentar con proxy o puedes exportar a VLC."},
+ mixed:{i:"⚠️",t:"HTTP en página HTTPS",c:"var(--gold)",a:"El navegador bloquea el contenido mixto. Usa el proxy, permite contenido no seguro en tu navegador, o exporta a VLC. Toca 📖 para ver los tres caminos y sus riesgos."},
  geo:{i:"🔒",t:"Restringido por país",c:"var(--violet)",a:"El servidor respondió 403. Exportar a VLC NO lo resuelve. El bloqueo es por IP."},
  dead:{i:"🔴",t:"Enlace caído",c:"var(--live)",a:"El servidor no respondió o devolvió error. Prueba otro canal."},
  unsupported:{i:"🚫",t:"Formato no soportado",c:"var(--magenta)",a:"Es DASH (.mpd) o un manifiesto inválido. Esta app reproduce HLS. Usa VLC."},
@@ -550,7 +559,6 @@ var state={
  channels:[],filtered:[],current:null,
  f:migrateFilters(sget("sl_f",null)),
  limit:240,proxy:"none",
- fit:"contain",
  health:sget("sl_health",{}),favs:new Set(sget("sl_favs",[])),recent:sget("sl_recent",[]),
  views:sget("sl_views",[]),sel:new Set(),bulk:false,notice:sget("sl_notice",false)
 };
@@ -725,9 +733,10 @@ function overlay(o){
   $("ovExport").style.display=o.export?"":"none";
   $("ovPlay").style.display=o.play?"":"none";
   $("ovProxy").hidden=!o.proxy;
+  $("ovHelp").hidden=!o.help;
 }
 function select(c,byUser){
-  state.current=c;
+  state.current=c;subsPick=false;
   if(byUser){video.muted=false;video.volume=parseFloat($("vol").value);failStreak=0}
   $("nowName").textContent=c.name;
   $("nowSub").textContent=(c.country[0]?cname(c.country[0]):"Sin país")+" · "+lname(c.lang)+" · "+c.groups.join(", ");
@@ -757,6 +766,16 @@ function buildLoader(){
   }
   return PL;
 }
+function updateSubsUI(){
+  var n=0;
+  try{n=(hls&&hls.subtitleTracks)?hls.subtitleTracks.length:0}catch(e){n=0}
+  var sel=$("subs");
+  var keep=sel.value;
+  sel.innerHTML='<option value="-1">Apagados</option>';
+  if(hls){try{(hls.subtitleTracks||[]).forEach(function(t,i){var o=document.createElement("option");o.value=i;o.textContent=t.name||t.lang||("Subtítulo "+(i+1));sel.appendChild(o)})}catch(e){}}
+  if(n>0){sel.hidden=false;$("subsLab").hidden=false;sel.value=keep;if(sel.selectedIndex<0)sel.value="-1"}
+  else{sel.hidden=true;$("subsLab").hidden=true;sel.value="-1"}
+}
 function autoTracks(){
   if(!hls)return;
   try{
@@ -767,13 +786,23 @@ function autoTracks(){
       for(var i=0;i<at.length;i++){if(String(at[i].lang||"").toLowerCase()===want){ai=i;break}}
       if(ai>=0)hls.audioTrack=ai;
     }
-    var st=hls.subtitleTracks||[];
-    var si=-1;
-    if(st.length&&want){for(var j=0;j<st.length;j++){if(String(st[j].lang||"").toLowerCase()===want){si=j;break}}}
-    hls.subtitleTrack=si;
-    hls.subtitleDisplay=si>=0;
+    if(!subsPick){
+      var st=hls.subtitleTracks||[];
+      var si=-1;
+      if(st.length&&want){for(var j=0;j<st.length;j++){if(String(st[j].lang||"").toLowerCase()===want){si=j;break}}}
+      hls.subtitleTrack=si;
+      hls.subtitleDisplay=si>=0;
+      $("subs").value=String(si);
+    }
+    updateSubsUI();
   }catch(e){}
 }
+$("subs").onchange=function(){
+  if(!hls)return;
+  subsPick=true;
+  var v=parseInt(this.value,10);
+  try{hls.subtitleTrack=v;hls.subtitleDisplay=v>=0}catch(e){}
+};
 function classify(d){
   var url=state.current?state.current.url:"";
   if(/\.mpd(\?|#|$)/i.test(url))return "unsupported";
@@ -796,21 +825,21 @@ function failWith(cause,tk){
   var C=CAUSE[cause];
   if((cause==="cors"||cause==="mixed")&&state.proxy==="none"&&sget("sl_proxy_ack",false)&&!proxyAutoTried){
     proxyAutoTried=true;
-    overlay({show:true,spin:true,icon:C.i,title:C.t,color:C.c,text:"Reintentando automáticamente con proxy "+PROXIES.cors.name+"…",export:false,play:false,proxy:false});
+    overlay({show:true,spin:true,icon:C.i,title:C.t,color:C.c,text:"Reintentando automáticamente con proxy "+PROXIES.cors.name+"…",export:false,play:false,proxy:false,help:false});
     setTimeout(function(){if(tk===loadToken){state.proxy="cors";sset("sl_proxy",state.proxy);loadStream(state.current.url)}},400);
     return;
   }
   failStreak++;
   var canProxy=(cause==="cors"||cause==="mixed")&&state.proxy==="none";
   if(failStreak<SKIP_MAX&&state.filtered.length>1){
-    overlay({show:true,spin:true,icon:C.i,title:C.t,color:C.c,text:"Saltando al siguiente canal. Intento "+failStreak+" de "+SKIP_MAX+".",export:false,play:false,proxy:canProxy});
+    overlay({show:true,spin:true,icon:C.i,title:C.t,color:C.c,text:"Saltando al siguiente canal. Intento "+failStreak+" de "+SKIP_MAX+".",export:false,play:false,proxy:canProxy,help:cause==="mixed"});
     setTimeout(function(){step(1,false)},700);
     return;
   }
   var counts=countCauses();
   var extra=counts.bad?(" Llevas "+counts.bad+" canales no reproducibles en este navegador de "+counts.total+" probados."):"";
   var stop=(failStreak>=SKIP_MAX)?" Tope de "+SKIP_MAX+" saltos alcanzado.":"";
-  overlay({show:true,spin:false,icon:C.i,title:C.t,color:C.c,text:C.a+stop+extra,export:true,play:cause!=="unsupported",proxy:canProxy});
+  overlay({show:true,spin:false,icon:C.i,title:C.t,color:C.c,text:C.a+stop+extra,export:true,play:cause!=="unsupported",proxy:canProxy,help:cause==="mixed"});
   if(failStreak>=SKIP_MAX)failStreak=0;
 }
 function countCauses(){
@@ -824,9 +853,10 @@ function loadStream(url){
   loadToken++;var tk=loadToken;isLive=false;softRetry=0;mediaRetry=0;proxyAutoTried=false;clearTimeout(watchdog);
   if(hls){try{hls.destroy()}catch(e){}hls=null}
   video.removeAttribute("src");try{video.load()}catch(e){}
+  updateSubsUI();
   if(/\.mpd(\?|#|$)/i.test(url)){failWith("unsupported",tk);return}
   if(/^http:\/\//i.test(url)&&location.protocol==="https:"&&state.proxy==="none"){failWith("mixed",tk);return}
-  overlay({show:true,spin:true,text:"Cargando señal…",export:false,play:false,proxy:false});
+  overlay({show:true,spin:true,text:"Cargando señal…",export:false,play:false,proxy:false,help:false});
   setStatus("CARGANDO","load");
   watchdog=setTimeout(function(){if(tk===loadToken&&!isLive)failWith("dead",tk)},14000);
   if(window.Hls&&Hls.isSupported()){
@@ -839,7 +869,7 @@ function loadStream(url){
         video.play().catch(function(){
           if(tk!==loadToken)return;
           clearTimeout(watchdog);
-          overlay({show:true,spin:false,icon:"▶",title:"Listo para reproducir",color:"var(--gold)",text:"Pulsa ▶ o OK para ver y oír.",export:false,play:true,proxy:false});
+          overlay({show:true,spin:false,icon:"▶",title:"Listo para reproducir",color:"var(--gold)",text:"Pulsa ▶ o OK para ver y oír.",export:false,play:true,proxy:false,help:false});
           setStatus("LISTO","ok");
         });
       });
@@ -856,7 +886,7 @@ function loadStream(url){
         if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&mediaRetry<2){mediaRetry++;try{hls.recoverMediaError()}catch(x){}return}
         if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&softRetry<1&&!/parsing/i.test(det)){
           softRetry++;
-          overlay({show:true,spin:true,text:"Reintentando la señal…",export:false,play:false,proxy:false});
+          overlay({show:true,spin:true,text:"Reintentando la señal…",export:false,play:false,proxy:false,help:false});
           try{hls.startLoad()}catch(x){failWith(classify(d),tk)}
           return;
         }
@@ -866,7 +896,7 @@ function loadStream(url){
   }else if(video.canPlayType("application/vnd.apple.mpegurl")){
     video.src=url;video.play().catch(function(){
       if(tk!==loadToken)return;clearTimeout(watchdog);
-      overlay({show:true,spin:false,icon:"▶",title:"Listo para reproducir",color:"var(--gold)",text:"Pulsa ▶ o OK para ver y oír.",export:false,play:true,proxy:false});
+      overlay({show:true,spin:false,icon:"▶",title:"Listo para reproducir",color:"var(--gold)",text:"Pulsa ▶ o OK para ver y oír.",export:false,play:true,proxy:false,help:false});
     });
   }else{failWith("unsupported",tk)}
 }
@@ -883,6 +913,24 @@ video.addEventListener("error",function(){
   if(e&&e.code===1)return;
   failWith(e&&e.code===4?"unsupported":classify(null),loadToken);
 });
+function isFsActive(){return !!document.fullscreenElement||$("playerWrap").classList.contains("theater")}
+function fsShow(){
+  var bar=$("fsbar");if(!bar)return;
+  bar.classList.remove("dim");
+  document.body.classList.remove("fsidle");
+  clearTimeout(fsTimer);
+  fsTimer=setTimeout(fsHide,3000);
+}
+function fsHide(){
+  if(!isFsActive())return;
+  $("fsbar").classList.add("dim");
+  document.body.classList.add("fsidle");
+}
+["mousemove","touchstart","pointerdown"].forEach(function(ev){
+  $("playerWrap").addEventListener(ev,function(){if(isFsActive())fsShow()},{passive:true});
+});
+$("playerWrap").addEventListener("mouseleave",function(){if(isFsActive())fsHide()});
+document.addEventListener("mousemove",function(){if(isFsActive())fsShow()},{passive:true});
 function syncSound(){var m=video.muted||video.volume===0;$("sound").textContent=m?"🔇 Activar sonido":"🔊 Sonido activo";$("mute").textContent=m?"🔇 Silencio":"🔊 Sonido";$("fsMute").textContent=m?"🔇":"🔊"}
 $("sound").onclick=function(){video.muted=!video.muted;if(!video.muted&&video.volume===0){video.volume=.9;$("vol").value="0.9"}syncSound()};
 $("mute").onclick=function(){$("sound").click()};
@@ -893,6 +941,7 @@ $("play").onclick=togglePlay;
 $("fsPlay").onclick=togglePlay;
 $("ovPlay").onclick=function(){video.muted=false;video.volume=parseFloat($("vol").value);syncSound();video.play().catch(function(){})};
 $("ovExport").onclick=function(){if(state.current)exportChannels([state.current],"canal-para-vlc.m3u")};
+$("ovHelp").onclick=function(){openDrawer("dHelp");var t=$("helpMixed");if(t)t.scrollIntoView({block:"start"})};
 $("ovProxy").onclick=function(){
   var v="cors";
   if(sget("sl_proxy_ack",false)){state.proxy=v;sset("sl_proxy",v);if(state.current)loadStream(state.current.url);return}
@@ -904,11 +953,6 @@ $("ovProxy").onclick=function(){
 $("privAccept").onclick=function(){sset("sl_proxy_ack",true);closeDrawer();if(pendingProxy){state.proxy=pendingProxy;sset("sl_proxy",state.proxy);if(state.current)loadStream(state.current.url)}pendingProxy=null};
 function cancelProxy(){pendingProxy=null;closeDrawer()}
 $("privCancel").onclick=cancelProxy;$("privCancel2").onclick=cancelProxy;
-$("timer").onchange=function(){
-  clearTimeout(sleepTimer);var m=parseInt(this.value,10);
-  if(m>0){sleepTimer=setTimeout(function(){video.pause();overlay({show:true,spin:false,icon:"⏰",title:"Temporizador cumplido",color:"var(--gold)",text:"Pulsa ▶ para seguir viendo.",export:false,play:true,proxy:false});$("timer").value="0"},m*60000);flash("Dormir en "+m+" minutos.")}
-  else flash("Temporizador apagado.");
-};
 $("reload").onclick=function(){if(state.current){failStreak=0;loadStream(state.current.url)}};
 $("ovRetry").onclick=function(){$("reload").click()};
 function step(d,byUser){if(!state.filtered.length)return;var i=state.filtered.indexOf(state.current);i=(i+d+state.filtered.length)%state.filtered.length;select(state.filtered[i],byUser)}
@@ -916,15 +960,20 @@ function goRandom(){if(!state.filtered.length)return;failStreak=0;select(state.f
 $("next").onclick=function(){failStreak=0;step(1,true)};
 $("prev").onclick=function(){failStreak=0;step(-1,true)};
 $("random").onclick=goRandom;
-$("fsNext").onclick=function(){failStreak=0;step(1,true)};
-$("fsPrev").onclick=function(){failStreak=0;step(-1,true)};
-$("fsRandom").onclick=goRandom;
+$("fsNext").onclick=function(){failStreak=0;step(1,true);fsShow()};
+$("fsPrev").onclick=function(){failStreak=0;step(-1,true);fsShow()};
+$("fsRandom").onclick=function(){goRandom();fsShow()};
 $("fsExit").onclick=function(){exitFull()};
 $("ovNext").onclick=function(){failStreak=0;step(1,true)};
 $("fav").onclick=function(){if(state.current)toggleFav(state.current)};
 function copyText(t,ok){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){flash(ok||"✔ Copiado.")}).catch(function(){flash(t)})}else flash(t)}
-function theater(on){$("playerWrap").classList.toggle("theater",on);syncFsClass()}
-function syncFsClass(){document.body.classList.toggle("fs",!!document.fullscreenElement||$("playerWrap").classList.contains("theater"))}
+function theater(on){$("playerWrap").classList.toggle("theater",on);syncFsClass();if(on)fsShow();else fsHide()}
+function syncFsClass(){
+  var on=isFsActive();
+  document.body.classList.toggle("fs",on);
+  if(!on){document.body.classList.remove("fsidle");$("fsbar").classList.remove("dim")}
+  else fsShow();
+}
 document.addEventListener("fullscreenchange",syncFsClass);
 function exitFull(){
   if(document.fullscreenElement){document.exitFullscreen().catch(function(){});return}
@@ -1016,7 +1065,7 @@ function renderDiag(){
     var num=document.createElement("span");num.className="n";num.textContent=n;
     row.appendChild(lab);row.appendChild(track);row.appendChild(num);el.appendChild(row);
   });
-  $("diagSummary").textContent=cc.total?("Has probado "+cc.total+" canales. "+cc.c.ok+" reprodujeron. "+cc.bad+" no reproducen en este navegador. De esos, los bloqueados por CORS y los de contenido mixto sí funcionan en VLC o con proxy. Los de geobloqueo no funcionan en VLC tampoco."):"Aún no has probado canales. Reproduce algunos para ver el estado.";
+  $("diagSummary").textContent=cc.total?("Has probado "+cc.total+" canales. "+cc.c.ok+" reprodujeron. "+cc.bad+" no reproducen en este navegador. De esos, los bloqueados por CORS y los de contenido mixto sí funcionan con proxy o en VLC. Los de geobloqueo no funcionan en VLC tampoco."):"Aún no has probado canales. Reproduce algunos para ver el estado.";
 }
 $("diagExport").onclick=function(){exportChannels(failedChannels(),"no-reproducibles-en-navegador.m3u")};
 $("diagOk").onclick=function(){exportChannels(okChannels(),"reproducibles-en-navegador.m3u")};
@@ -1280,6 +1329,7 @@ document.addEventListener("keydown",function(e){
   var k=e.keyCode||e.which,key=e.key||"",tag=(e.target&&e.target.tagName)||"";
   var typing=tag==="INPUT"||tag==="TEXTAREA";
   var isSelect=tag==="SELECT";
+  if(isFsActive())fsShow();
   var dir=null;
   if(k===19||key==="ArrowUp")dir="up";
   else if(k===20||key==="ArrowDown")dir="down";
@@ -1332,7 +1382,7 @@ state.sources.forEach(function(s){
   s.status=s.kind==="builtin"?"ok":(s.count?"ok":(s.kind==="url"?"idle":"stale"));
   if(!s.origin)s.origin=s.kind==="builtin"?"Cinco enlaces de referencia de terceros · no verificados":"Fuente del usuario · no verificada";
 });
-mergeChannels();fillSelects();syncFilterUI();apply();renderListsSummary();
+mergeChannels();fillSelects();syncFilterUI();apply();renderListsSummary();updateSubsUI();
 select(state.filtered[0]||state.channels[0]||DEMO,false);syncSound();
 state.sources.forEach(function(s){if(s.kind==="url"&&!s._channels.length)loadSource(s)});
 </script>
