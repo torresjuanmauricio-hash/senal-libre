@@ -235,6 +235,7 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
     <button class="btn" id="fav" data-nav>☆ Favorito</button>
     <span class="lab" id="subsLab" hidden>Subtítulos</span><select id="subs" data-nav hidden><option value="-1">Apagados</option></select>
     <button class="btn" id="screen" data-nav>⛶ Pantalla completa</button>
+    <button class="btn" id="pip" data-nav aria-pressed="false">🗔 Pantalla flotante</button>
   </div>
 </div>
 
@@ -351,6 +352,7 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
         <li>Pulsa ▶ o OK para activar el sonido.</li>
         <li>Usa ⏮ ⏭ y 🎲 para cambiar de canal.</li>
         <li>Usa ⛶ para pantalla completa. Ahí aparecen botones translúcidos para cambiar de canal sin control remoto.</li>
+        <li>Usa 🗔 Pantalla flotante para seguir viendo el canal en una ventana pequeña mientras usas otras aplicaciones. Primero reproduce el canal; algunos navegadores de celular o televisor pueden no permitirla.</li>
         <li>Esos botones se desvanecen si no mueves el mouse. Vuelven al moverlo.</li>
         <li>Usa ☆ para guardar tus canales favoritos.</li>
         <li>El selector Subtítulos aparece solo cuando el canal ofrece subtítulos.</li>
@@ -364,16 +366,6 @@ footer{max-width:1620px;margin:0 auto;padding:6px 14px 26px;color:var(--muted);f
       <p>Camino 2, solo como último recurso en tu propio dispositivo: permitir contenido no seguro para este sitio en tu navegador. Riesgo: este sitio podrá cargar recursos sin cifrar y un atacante en tu red podría alterar esos recursos. No lo uses en WiFi público.</p>
       <p>Camino 3: exporta la lista y usa VLC, Kodi o TiviMate. Esos reproductores no aplican esta regla.</p>
       <p>El riesgo de confidencialidad es bajo para televisión abierta. El riesgo de integridad existe en redes no confiables, como WiFi público.</p>
-    </div>
-    <div class="card infobox">
-      <h4>SEÑAL COLOMBIA Y TELEANTIOQUIA</h4>
-      <p>En las listas actuales ambos canales llegan por HTTP desde una IP de terceros, por eso el navegador los bloquea en esta página HTTPS.</p>
-      <p>La opción más segura es verlos en el reproductor oficial de cada canal:</p>
-      <div class="row3">
-        <a class="btn acc" href="https://www.senalcolombia.tv/senal-en-vivo" target="_blank" rel="noopener" data-nav>Señal Colombia oficial</a>
-        <a class="btn acc" href="https://play.teleantioquia.co/" target="_blank" rel="noopener" data-nav>Teleantioquia oficial</a>
-      </div>
-      <p>También puedes exportar el canal a VLC, Kodi o TiviMate. Un proxy HTTPS propio con controles sería otra opción futura; el proxy público es solo un respaldo opcional.</p>
     </div>
     <div class="card">
       <h4>SI UN CANAL NO SE VE</h4>
@@ -905,6 +897,30 @@ $("screen").onclick=function(){
   if(w.requestFullscreen)w.requestFullscreen().catch(function(){theater(true)});else theater(true);
 };
 $("theaterExit").onclick=function(){exitFull()};
+function pipActive(){return document.pictureInPictureElement===video||video.webkitPresentationMode==="picture-in-picture"}
+function syncPip(){var b=$("pip");if(!b)return;var on=pipActive();b.setAttribute("aria-pressed",on?"true":"false");b.textContent=on?"🗔 Salir de flotante":"🗔 Pantalla flotante"}
+function pipError(){flash("Este navegador no permitió la pantalla flotante. Reproduce el canal e inténtalo de nuevo; si sigue fallando, tu navegador puede no admitirla.");syncPip()}
+function togglePip(){
+  if(pipActive()){
+    if(document.pictureInPictureElement&&document.exitPictureInPicture){document.exitPictureInPicture().then(syncPip).catch(pipError);return}
+    if(video.webkitSetPresentationMode){try{video.webkitSetPresentationMode("inline")}catch(e){pipError();return}setTimeout(syncPip,300);return}
+    syncPip();return;
+  }
+  if(!state.current||video.readyState<1){flash("Primero elige un canal y espera a que empiece a reproducirse.");return}
+  if(video.paused||video.ended){flash("Primero reproduce el canal y luego toca Pantalla flotante.");return}
+  if(video.requestPictureInPicture&&document.pictureInPictureEnabled!==false){
+    video.requestPictureInPicture().then(syncPip).catch(pipError);return;
+  }
+  if(video.webkitSetPresentationMode&&(!video.webkitSupportsPresentationMode||video.webkitSupportsPresentationMode("picture-in-picture"))){
+    try{video.webkitSetPresentationMode("picture-in-picture")}catch(e){pipError();return}
+    setTimeout(syncPip,300);return;
+  }
+  flash("Este navegador no admite pantalla flotante para video web. Prueba con Chrome en Android o con el navegador de tu computadora.");
+}
+$("pip").onclick=togglePip;
+video.addEventListener("enterpictureinpicture",syncPip);
+video.addEventListener("leavepictureinpicture",syncPip);
+video.addEventListener("webkitpresentationmodechanged",syncPip);
 function flash(t){$("snackText").textContent=t;$("snackUndo").style.display="none";$("snack").classList.add("on");clearTimeout(snackTimer);snackTimer=setTimeout(function(){$("snack").classList.remove("on")},4200)}
 function snack(t,fn){undoFn=fn;$("snackText").textContent=t;$("snackUndo").style.display="";$("snack").classList.add("on");clearTimeout(snackTimer);snackTimer=setTimeout(function(){$("snack").classList.remove("on")},6500)}
 $("snackUndo").onclick=function(){if(undoFn)undoFn();undoFn=null;$("snack").classList.remove("on")};
