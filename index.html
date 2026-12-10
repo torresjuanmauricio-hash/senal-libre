@@ -1084,30 +1084,32 @@ function backKey(){
   if(state.f.q){state.f.q="";$("q").value="";apply();return true}
   return false;
 }
+var IS_TIZEN=/Tizen|SMART-TV|SamsungBrowser/i.test(navigator.userAgent||"");
 document.addEventListener("keydown",function(e){
   var k=e.keyCode||e.which,key=e.key||"",tag=(e.target&&e.target.tagName)||"";
   var typing=tag==="INPUT"||tag==="TEXTAREA";
   var isSelect=tag==="SELECT";
   if(isFsActive())fsShow();
   var dir=null;
-  if(k===19||key==="ArrowUp")dir="up";
-  else if(k===20||key==="ArrowDown")dir="down";
-  else if(k===21||key==="ArrowLeft")dir="left";
-  else if(k===22||key==="ArrowRight")dir="right";
+  /* En Tizen, 19 es Pausa; en Android TV/Fire, 19-22 son las flechas del mando. */
+  if(key==="ArrowUp"||key==="Up"||k===38||(!IS_TIZEN&&k===19))dir="up";
+  else if(key==="ArrowDown"||key==="Down"||k===40||(!IS_TIZEN&&k===20))dir="down";
+  else if(key==="ArrowLeft"||key==="Left"||k===37||(!IS_TIZEN&&k===21))dir="left";
+  else if(key==="ArrowRight"||key==="Right"||k===39||(!IS_TIZEN&&k===22))dir="right";
   if(dir){
     if(typing&&(dir==="left"||dir==="right"))return;
     if(isSelect&&(dir==="up"||dir==="down"))return;
     e.preventDefault();nav(dir);return;
   }
-  if(k===4||k===27||k===8||key==="Escape"||key==="Backspace"||key==="GoBack"||key==="BrowserBack"){
+  if(k===4||k===27||k===8||k===10009||k===461||key==="Escape"||key==="Backspace"||key==="GoBack"||key==="BrowserBack"||key==="XF86Back"){
     if(typing&&key==="Backspace")return;
     if(backKey())e.preventDefault();return;
   }
-  if(k===85||k===126||k===127||key==="MediaPlayPause"||key==="MediaPlay"||key==="MediaPause"||(key===" "&&!typing&&!isSelect)){e.preventDefault();togglePlay();return}
-  if(k===166||key==="ChannelUp"){e.preventDefault();failStreak=0;step(1,true);return}
-  if(k===167||key==="ChannelDown"){e.preventDefault();failStreak=0;step(-1,true);return}
-  if(k===165||key==="Info"){e.preventDefault();if(state.current)openChannel(state.current);return}
-  if(k===82||key==="ContextMenu"){e.preventDefault();openDrawer("dHelp");return}
+  if(k===85||k===126||k===127||k===10252||k===415||k===413||(IS_TIZEN&&k===19)||key==="MediaPlayPause"||key==="MediaPlay"||key==="MediaPause"||key==="MediaStop"||key==="XF86AudioPlay"||key==="XF86AudioPause"||key==="XF86PlayBack"||key==="XF86AudioStop"||(key===" "&&!typing&&!isSelect)){e.preventDefault();togglePlay();return}
+  if(k===166||k===427||key==="ChannelUp"||key==="XF86RaiseChannel"){e.preventDefault();failStreak=0;step(1,true);return}
+  if(k===167||k===428||key==="ChannelDown"||key==="XF86LowerChannel"){e.preventDefault();failStreak=0;step(-1,true);return}
+  if(k===165||k===457||key==="Info"||key==="XF86Info"){e.preventDefault();if(state.current)openChannel(state.current);return}
+  if(k===82||k===10135||key==="ContextMenu"||key==="XF86SimpleMenu"){e.preventDefault();openDrawer("dHelp");return}
   if((k===23||k===13||key==="Enter")&&!typing&&!isSelect){
     var a=document.activeElement;
     if(a&&a.hasAttribute&&a.hasAttribute("data-nav")&&a.tagName!=="BUTTON"&&a.tagName!=="INPUT"){e.preventDefault();a.click()}
